@@ -1,9 +1,10 @@
 /* Dispečing — service worker: offline cache */
-const CACHE = 'dispecing-v3';
+const CACHE = 'dispecing-v4';
 const ASSETS = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './apple-touch-icon.png', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css',
   // hra Linka 155: stránka, 3D mapa a zoznam nahratých hlasov (samotné mp3 sa uložia pri prvom prehraní)
-  './hra.html', './vendor/three/three.min.js', './vendor/three/OrbitControls.js', './audio/volajuci/zoznam.json'];
+  './hra.html', './vendor/three/three.min.js', './vendor/three/OrbitControls.js', './audio/volajuci/zoznam.json',
+  './hra/modely.js', './hra/scena.js', './hra/rozpoznavac.js', './hra/hlas.js', './hra/zivyhovor.js', './hra/rozhovor.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

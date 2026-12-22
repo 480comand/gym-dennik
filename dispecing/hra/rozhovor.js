@@ -6,6 +6,14 @@ const opLog=(c, text)=>{ if(OWN!=='') c.log.push({who:'op', text:OWN||text}); };
 const withOwn=(own, fn)=>{ OWN=own; try{ return fn(); } finally{ OWN=null; } };
 /* reakcie volajúceho mimo pripravených otázok */
 const SAY_R={calm:['Dobre… snažím sa.','Dobre, počúvam vás.','Ďakujem, že ste tam.'], unk:['Čo? Nerozumiem vám, čo mám povedať?','Prosím? Zopakujte to, nepočujem dobre.'], thanks:['Dobre, ďakujem. Čakáme.'], spk:['Držím telefón pri uchu, mám len jednu voľnú ruku!'], poloha:['Ešte neleží na zemi. Mám ho tam dať?'], ruky:['Kam presne mám dať ruky?'], here:['Veď vám vravím:']};
+/* scéna sa riadi aj tým, čo volajúci naozaj povie: kto je pacient a kde leží */
+const W_M=new Set('manžel manžela manželovi otec otca otcovi ocko oco dedko deda dedka syn syna synček synovi brat brata sused suseda muž muža mužovi pán pána kolega kolegu kamarát kamaráta chlapec chlapca chlap chlapa priateľ svokor strýko vnuk'.split(' ')), W_F=new Set('manželka manželku mama mamu mamka mamku matka matku babka babku babička babičku dcéra dcéru dcérka dcérku susedka susedku žena ženu pani sestra sestru kolegyňa kolegyňu kamarátka kamarátku dievča dievčatko priateľka priateľku svokra teta tetu vnučka vnučku'.split(' '));
+const W_ENV=[[/záhrad|na dvore|dvore|pred domom|garáž/i,'dvor'],[/kuchyn/i,'kuchyna'],[/kúpeľn|vani|sprch|záchod/i,'kupelna'],[/v posteli|spáln|v postieľke/i,'spalna'],[/na schodoch|na chodbe|po schod/i,'chodba'],[/balkón/i,'balkon'],[/na ulici|chodník/i,'ulica']];
+function specText(s, t, text){
+  const w=(text||'').toLowerCase().split(/[^\p{L}]+/u), k=w.findIndex(x=>W_M.has(x)||W_F.has(x)); if(k>=0 && !s.self && !s.belly) s.sex=W_M.has(w[k]) ? 'm' : 'z';
+  if(/^(byt|kuchyna|kupelna|spalna|chodba)$/.test(s.env)){ const e=W_ENV.find(([r])=>r.test(text||'')); if(e && (s.pose==='lezi' || !/postel|gauc|dojca|porod/.test(s.pose||''))){ s.env=e[1]; s.variant=''; } }
+  return s;
+}
 const Rozhovor={
   note:null, q:[], key:'', el:null, un:[],
   init(){
@@ -16,13 +24,13 @@ const Rozhovor={
     $('#phonesBox').checked=!!PROG.phones;
     Hlas.onText=a=>{ this.liveTxt(''); this.say(a); }; Hlas.onLive=t=>this.liveTxt(t); Hlas.onState=()=>this.mic();
     $('#scTap').addEventListener('pointerdown', e=>{ e.preventDefault(); ZH.tap(); });
-    this.mic();
+    clipIndex(); this.mic();
   },
   liveTxt(t){ const el=$('#sayLive'); el.textContent=t ? '„'+t+'…“' : ''; el.hidden=!t; },
   mic(){
     const s=Hlas.state(), b=$('#micBtn'), why=Hlas.why(); b.dataset.s=s; b.setAttribute('aria-pressed', String(Hlas.want)); b.classList.toggle('na', !!why);
     const L={off:'Hovoriť', start:'Zapínam…', on:'Počúvam', wait:'Hovorí volajúci', err:'Hovoriť'}[s]; b.querySelector('span').textContent=L; b.title=why||'Hovor do mikrofónu, hra tvoje vety prepíše';
-    $('#phonesLbl').hidden=!Hlas.want; if(Hlas.err) this.setNote(Hlas.err,'bad');
+    $('#phonesLbl').hidden=!Hlas.want; if(Hlas.err) this.setNote(Hlas.err,'bad'); else if(s==='on' && !this.micInfo){ this.micInfo=true; this.setNote('Reč prepisuje prehliadač cez internet. Nehovor skutočné údaje pacientov.'); }
   },
   setNote(t, k){ this.note={t, k, at:performance.now()}; const el=$('#sayNote'); el.textContent=t||''; el.className='sc-note '+(k||''); el.hidden=!t; },
   talk(){ return G && G.mode==='play' ? G.calls.find(c=>c.state==='talk') : null; },
@@ -91,7 +99,8 @@ const Rozhovor={
         if(want>=0){ add(INT_L[id]||'Vdychy', ()=>this.tanrTo(inc, want, breathe, raw), s); continue; }
         if(opts){ const m=optMatch(cl, opts.map(o=>o[0]), .4); const bi=opts.findIndex(o=>!o[1]); if(m && !opts[m.i][1] || id==='bad_pulse' && st===2 && bi>=0 || id==='bad_sit' && st===1 && bi>=0){ add(INT_L[id], ()=>{ log(); tanrChoose(inc, bi); }, s, true); continue; } }
       }
-      if((id==='aed_send' || id==='aed_use') && inc.cpr && !inc.cpr.skip && aedOf(inc) && !inc.aed){ add(INT_L.aed_send, ()=>{ log(); aedSend(inc); if(inc.aed && inc.aed.state==='fetch') this.reply(inc,'Dobre, posielam po neho niekoho!','ulava'); }, s); continue; }
+      if((id==='aed_send' || id==='aed_use') && inc.cpr && !inc.cpr.skip && aedOf(inc) && !inc.aed){ add(INT_L.aed_send, ()=>{ log(); aedSend(inc); if(inc.aed && inc.aed.state==='fetch') this.reply(inc,'Dobre, posielam po neho niekoho!','ulava'); else this.reply(inc,'Nikto iný tu nie je, kto by poň išiel!','panika'); }, s); continue; }
+      if(id==='aed_send' || id==='aed_use'){ add(INT_L.aed_send, ()=>{ log(); this.reply(inc, inc.aed && inc.aed.state==='fetch' ? 'Už poň beží, ešte tu nie je.' : 'O žiadnom defibrilátore tu nablízku neviem.','strach'); }, s); continue; }
       const fa=inc.fa && faOf(inc), m=fa && optMatch(cl, fa.map(x=>x[0]));
       if(m){ const it=fa[m.i]; add(clip(it[0],44), ()=>{ log(); if(inc.fa.given.includes(m.i)) this.reply(inc,'Áno, to už robíme.','strach'); else if(tanrPending(inc) && inc.cat==='nzo') this.setNote('Pri zástave začni najprv stláčaním hrudníka.','bad'); else { giveAid(inc,m.i); inc.log.push({who:'c', text:it[2], t:performance.now()}); } }, m.s*10, !it[1]); continue; }
       if(!id) continue;
@@ -130,12 +139,13 @@ const Rozhovor={
     const s=scSpec(t), g=CALLER_G[t.title]; let cs=g==='M' ? 'm' : g==='Ž' ? 'z' : sd%2 ? 'm' : 'z'; const kid=s.age<18;
     if(s.self && g) s.sex=cs; const far=hTrue(t)===3 && !c.cb;
     if(c.cb===1) s.self=true; if(hTrue(t)===3 && s.self && !c.cb) s.self=false;
+    specText(s, t, c.text);
     return {...s, cSex:cs, cAge:kid ? 34 : s.age>70 ? 48 : 24+sd%30, seed:sd%97, fat:/Ťažký pacient/.test(t.title) ? 1.35 : 1, belly:/orod|tehoten|Kontrakcie|Tretie dieťa/.test(t.title), arrest:!!t.arrest, far};
   },
   frame(now){
     if(!this.el) return; if(ZH.S) return ZH.frame(now);
     const c=this.talk(), inc=this.inc(), S=c&&c.kind!=='repeat' ? c : !c&&inc ? inc : c, app=$('#app'), show=!!S && G.mode==='play', k=!show ? '' : c ? (c.kind==='repeat' ? 'rep' : 'call') : 'inc';
-    if(app.dataset.sc!==k){ app.dataset.sc=k; if(!k){ this.liveTxt(''); this.q=[]; } this.key2=''; }
+    if(app.dataset.sc!==k){ app.dataset.sc=k; if(!k){ this.liveTxt(''); this.q=[]; } if(this.note && this.note.k!=='bad') this.setNote(''); this.key2=''; }
     if(this.el.hidden===show){ this.el.hidden=!show; if(show && Hlas.want) this.setNote(''); }
     Hlas.hold(VOICE); if(!show) return; this.pump();
     const src=c||inc.src; if(!src || c && c.kind==='repeat'){ this.cap(S); return; }

@@ -541,7 +541,7 @@
     .mtabs{border-left:1px solid var(--line);}
   }
   /* ---------- 3D scéna hovoru, vlastné vety a živý hovor ---------- */
-  .scene{grid-area:map; position:relative; z-index:6; display:flex; flex-direction:column; min-height:0; min-width:0; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:var(--panel); box-shadow:var(--shadow);}
+  .scene{grid-area:map; position:relative; z-index:2; display:flex; flex-direction:column; min-height:0; min-width:0; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:var(--panel); box-shadow:var(--shadow);}
   .sc-view{position:relative; flex:1; min-height:0; background:#DDE6EE; overflow:hidden;}
   #scv{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:pan-y; cursor:grab;}
   .sc-top{display:none;}
@@ -565,8 +565,10 @@
   .sc-tap b{font-size:18px;} .sc-tap span{font-size:13px;} .sc-tap:active{transform:translateX(-50%) scale(.96);}
   /* po vyslaní posádky sa mapa vráti a scéna ostane v rohu */
   .app[data-sc="inc"] .scene{align-self:start; justify-self:start; width:min(400px,60%); height:min(380px,62%); margin:12px; box-shadow:0 10px 30px rgba(20,32,46,.24);}
+  .app[data-sc="call"] .legend, .app[data-sc="call"] .mapbtns, .app[data-sc="call"] .mapfoot{display:none;}
+  @media (min-width:861px){ .app[data-sc="inc"] .hints{left:auto; right:12px; transform:none; justify-items:end; width:min(calc(100% - 440px),460px);} .app[data-sc="inc"] .sc-chips{display:none;} }
   .app[data-sc="inc"] .sc-cap{font-size:14px; bottom:10px;} .app[data-sc="inc"] #scGo, .app[data-sc="inc"] .mic span{display:none;}
-  .app[data-sc="rep"] .scene{align-self:end; margin:12px 110px 12px 12px;} .app[data-sc="rep"] .sc-view{display:none;} .app[data-sc="rep"] .sc-say{border-top:0;}
+  .app[data-sc="rep"] .legend{display:none;} @media (min-width:861px){ .app[data-sc="rep"] .mapfoot{bottom:128px;} } .app[data-sc="rep"] .mic span{display:none;} .app[data-sc="rep"] #say{min-width:0;} .app[data-sc="rep"] .scene{z-index:5; align-self:end; margin:12px 110px 12px 12px;} .app[data-sc="rep"] .sc-view{display:none;} .app[data-sc="rep"] .sc-say{border-top:0;}
   /* živý hovor cez celú obrazovku */
   .scene.zlive{position:fixed; inset:0; z-index:30; border-radius:0; border:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,380px); grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"view log" "view say"; width:auto; height:auto; margin:0;
     padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);}
@@ -2910,14 +2912,15 @@ function clipIndex(){
   fetch(CLIP_DIR+'zoznam.json').then(r=>r.ok ? r.json() : []).then(list=>{
     CLIP_SET=new Map();
     for(const f of Array.isArray(list) ? list : []){
-      const m=String(f).match(/^(v[0-9a-z]+)(?:-([a-z0-9]{1,8}))?\.(mp3|m4a|ogg|oga|opus|wav|webm|aac)$/i); if(!m) continue;
+      const m=String(f).match(/^(v[0-9a-z]+|[hdkp]\d\d)(?:-([a-z0-9]{1,8}))?\.(mp3|m4a|ogg|oga|opus|wav|webm|aac)$/i); if(!m) continue;
       const id=m[1].toLowerCase(), v=(m[2]||'').toLowerCase(); if(!CLIP_SET.has(id)) CLIP_SET.set(id, new Map()); CLIP_SET.get(id).set(v, f); if(v) CLIP_VOICES.add(v);
     }
     if(G) for(const c of G.calls) prefetchCall(c);   // hovory, ktoré už zvonia
   }).catch(()=>{ CLIP_SET=new Map(); });
 }
 /* nahrávka vety v hlase volajúceho; ak v ňom nie je, poslúži iný hlas */
-function clipFile(key, voice){ const vs=CLIP_SET && CLIP_SET.get(clipId(key)); if(!vs) return null; return vs.get(voice||'') || vs.get('') || vs.values().next().value; }
+function clipFile(key, voice){ const vs=CLIP_SET && (CLIP_SET.get(key) || CLIP_SET.get(clipId(key)));   // živý hovor má krátke čísla viet (h01, d01…)
+  if(!vs) return null; return vs.get(voice||'') || vs.get('') || vs.values().next().value; }
 function clipBuf(key, voice){
   if(!key || !CLIP_SET || !CLIP_SET.size || !AC) return null;
   const f=clipFile(key, voice); if(!f) return null;
@@ -5179,8 +5182,8 @@ function heroRender(){
     const sun=new THREE.DirectionalLight(0xFFF2DD,.72); sun.position.set(-5,9,7); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-9,right:9,top:6,bottom:-6}); sun.shadow.normalBias=.02; s.add(sun);
     const fl=new THREE.Mesh(new THREE.PlaneGeometry(80,60), new THREE.MeshLambertMaterial({color:0xC9D3DB})); fl.rotation.x=-Math.PI/2; fl.receiveShadow=true; s.add(fl);
     [['HAS',-2.05,-.75],['PZ',2.15,-.55],['RLP',-.78,.1],['RV',1.2,.3],['RZP',.28,-.62]].forEach(([k,x,z])=>{ const v=modelVehicle(k); v.g.position.set(x,0,z); v.g.rotation.y=.62; v.bar.forEach((b,i)=>b.material.emissive.setHex(i ? 0x2C5BFF : 0x1A3FBF)); s.add(v.g); });
-    const h=modelHeli(); h.g.position.set(1.5,1.05,-2.2); h.g.rotation.set(.08,-.7,.06); h.g.scale.setScalar(1.15); if(h.rotor) h.rotor.visible=true; s.add(h.g);
-    cam.position.set(0,1.35,4.1); cam.lookAt(.1,.5,0); r.render(s,cam); HERO3=cv.toDataURL('image/jpeg',.88);
+    const h=modelHeli(); h.g.position.set(3.0,.62,-2.4); h.g.rotation.set(.08,-.7,.06); h.g.scale.setScalar(.95); if(h.rotor) h.rotor.visible=true; s.add(h.g);
+    cam.position.set(.3,1.45,4.5); cam.lookAt(.42,.62,0); r.render(s,cam); HERO3=cv.toDataURL('image/jpeg',.88);
   }catch(e){ HERO3=''; }
   if(r){ r.dispose(); try{ r.forceContextLoss(); }catch(e){} }
   return HERO3;
@@ -6091,7 +6094,7 @@ function showSummary(){
   const s=G.stats, avgR=s.resp.length ? Math.round(s.resp.reduce((a,b)=>a+b,0)/s.resp.length) : null;
   const ov=$('#overlay'); ov.hidden=false; ov.classList.remove('menu');
   ov.innerHTML=`<div class="sheet">
-    <div><div class="k">${G.ch ? esc(G.ch.name)+' · ' : G.single ? 'Jedna udalosť naraz · ' : ''}Služba trvala ${clockOf(G.t)}</div><h2 class="grade" style="margin-top:6px">${G.rep<=0 ? 'Vedúci ťa vystriedal' : G.ch && !G.done ? 'Výzva nedokončená' : 'Služba ukončená'}</h2></div>
+    <div><div class="k">${G.ch ? esc(G.ch.name)+' · ' : G.short ? 'Krátka služba · ' : G.single ? 'Jedna udalosť naraz · ' : ''}Služba trvala ${clockOf(G.t)}</div><h2 class="grade" style="margin-top:6px">${G.rep<=0 ? 'Vedúci ťa vystriedal' : G.ch && !G.done ? 'Výzva nedokončená' : 'Služba ukončená'}</h2></div>
     ${G.ch ? `<div class="row" style="gap:16px; flex-wrap:wrap">${STAR(G.stars)}<ul class="goallist">${G.goalRes.map(r=>`<li class="${r.ok?'ok':''}">${GOAL_TXT[r.g[0]](r.g[1])}</li>`).join('')}</ul></div>` : ''}
     <p class="lead">${G.rep<=0 ? 'Dôvera klesla na nulu, príliš veľa ľudí nedostalo pomoc včas. Postup a schopnosti ti ostávajú.' : G.ch && !G.done ? 'Hviezdičky dostaneš, len keď výzvu dohráš do konca.' : 'Dobrá práca. Skúsenosti sa pripísali k tvojmu postupu.'}${G.dailyBest ? ' Nový dnešný rekord v dennej výzve!' : ''}</p>
     <div class="sumgrid">
@@ -6359,7 +6362,7 @@ function frame(now){
   const dt=Math.min(.1, (now-last)/1000); last=now;
   if(ZH.S){ Rozhovor.frame(now); return void requestAnimationFrame(frame); }   // živý hovor má vlastný čas, mapa stojí
   if(running()){
-    if(FF && !calmNow()) ffStop();
+    if(FF && !calmNow()) ffStop(); else if(G.short && !FF && calmNow()) FF=true;   // v krátkej službe sa čakanie pretáča samo
     let left=dt*(intakeActive() ? (G.script && G.script.kind!=='course' ? INTAKE_RATE/2 : INTAKE_RATE) : FF ? TIME_SCALE*FF_K : G.speed*TIME_SCALE);
     while(left>0 && running()){ const s=Math.min(.05,left); step(s); left-=s; }
     const ia=intakeActive(), app=$('#app'), ip = !ia ? '' : G.calls.some(c=>c.state==='talk' && c.kind!=='repeat') ? 'call' : 'inc';

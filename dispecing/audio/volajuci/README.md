@@ -16,6 +16,19 @@ Zatiaľ len po slovensky.
 | `hovori` | udalosť, ktorej volajúci vetu hovorí; `*` = spoločná veta pre všetkých volajúcich |
 | `hlas` | `žena` alebo `muž`, ak volajúci hovorí v rode (napríklad „Prikryla som ju“); prázdne = ktokoľvek |
 
+## Živý hovor
+
+`scenar-zivy-hovor.csv` má 173 viet pre štyri príbehy, v rovnakých stĺpcoch. Názvy súborov sú krátke: `h01` až `h57`
+(Manžel divne chrápe, žena), `d01` až `d38` (Bobuľa hrozna, muž), `k01` až `k39` (Píla v záhrade, mladá žena)
+a `p01` až `p39` (Bábätko nepočká, muž). Tieto názvy sa nemenia, ani keď sa veta upraví.
+Každý príbeh nahraj jedným hlasom. Po zmene viet zoznam obnoví `node testy/vety-zivy-hovor.js` (spusti v priečinku `dispecing`).
+
+## Možnosť 0: lokálny program na hlasy (zadarmo)
+
+Ak máš v počítači vlastný program na generovanie hlasu, napríklad VoiceStudio, vlož doň vety zo stĺpca `text`
+a zvuky ulož pod názvom zo stĺpca `subor`. Začni živým hovorom: stačí 57 viet príbehu Manžel divne chrápe
+a prvý príbeh je celý nahovorený. Potom spusti `python3 urob-zoznam.py`.
+
 ## Možnosť A: AI hlasy z ElevenLabs
 
 Skript `generuj-hlasy.py` vytvorí všetky nahrávky naraz. Stačí Python 3, nič iné netreba inštalovať.

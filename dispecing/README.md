@@ -31,6 +31,20 @@ Zdvíhaš hovory na linku 155, vedieš štruktúrovaný rozhovor, určuješ nali
 RZP, RLP, RV (lekár v stretávacom systéme), vrtuľník a Horskú záchrannú službu. Hasičov, políciu a mestskú
 políciu nevysielaš – len o ne požiadaš cez KS IZS (súčinnosť).
 
+**Živý hovor** (karty hore v menu, 3 až 5 minút): jeden hovor od zdvihnutia po príchod posádky. Volajúcemu píšeš
+alebo hovoríš vlastnými slovami a v 3D scéne vidíš, čo podľa teba robí. Keď mlčíš, panikári. Na konci sa dozvieš,
+ako to s pacientom dopadlo a čo skúsiť nabudúce. Príbehy sú štyri: Manžel divne chrápe, Bobuľa hrozna, Píla v záhrade
+a Bábätko nepočká. Tlačidlo **Nápoveda** ukáže vety, ktoré sa v danej chvíli hodia. Pri stláčaní hrudníka ťukáš tempo
+medzerníkom alebo červeným tlačidlom.
+
+**Vlastné vety v každom hovore:** pod scénou je riadok na písanie a tlačidlo **Hovoriť**. Hra spozná otázky aj pokyny,
+aj bez diakritiky a s preklepmi, a čomu nerozumie, to povie. Tlačidlá s otázkami fungujú ako predtým.
+Mikrofón ide v Chrome a Edge, keď je hra otvorená z webu alebo z lokálneho servera. Vo verzii na claude.ai nefunguje.
+Prepis reči robí prehliadač, ktorý zvuk posiela svojmu výrobcovi, preto do mikrofónu nehovor skutočné údaje pacientov.
+
+**Krátka služba:** tri hovory na mape. Čakanie na posádku sa pretáča samo, v bežnej službe tlačidlom **Pretočiť na ďalšiu udalosť**.
+Na konci služby je pri každom pacientovi, ako dopadol.
+
 Hra nie je oficiálnou pomôckou operačného strediska. Kritériá naliehavosti sú zjednodušené a napísané vlastnými slovami.
 
 **Príjem hovoru v piatich krokoch** (na mobile cez celú obrazovku, krok po kroku; na počítači pod sebou)
@@ -124,6 +138,14 @@ mimoriadne udalosti s hromadným postihnutím osôb (UHPO) – pri nich hasičov
   Zvuk ide cez telefónnu linku. Vety bez nahrávky ostanú len ako text.
 - Hlas prehliadača a umelé zvuky z miesta sú vypnuté (prepínače `USE_TTS` a `USE_AMBIENCE` v kóde hry).
 - Scenár všetkých 1291 slovenských viet s emóciou a návod sú v `audio/volajuci/` (`scenar.csv`, `scenar.html`, `README.md`).
+- Živý hovor má vlastný zoznam 173 viet `scenar-zivy-hovor.csv` s krátkymi názvami súborov (`h01.mp3`, `d01.mp3`…).
+
+**Súbory hry:** `hra.html` obsahuje mapu, službu, kurz a skúšku. V priečinku `hra/` sú 3D modely (`modely.js`), scéna
+hovoru (`scena.js`), rozpoznávanie viet (`rozpoznavac.js`), mikrofón (`hlas.js`), živý hovor (`zivyhovor.js`)
+a vlastné vety v bežných hovoroch (`rozhovor.js`).
+
+**Testy** (treba Node a Playwright): v priečinku repozitára spusti `python3 -m http.server 8765` a potom
+`node dispecing/testy/pribehy.test.js` a `node dispecing/testy/rozhovor.test.js`.
 
 **Vzhľad a mapa:** svetlý vzhľad „pracovná stanica“ (biele karty, jedna modrá, farby len pre naliehavosť K/N/M/O,
 písmo IBM Plex). Mapa je svetlá 3D zo skutočného reliéfu (výškové dáta Terrain Tiles – SRTM, EU-DEM). Košický kraj

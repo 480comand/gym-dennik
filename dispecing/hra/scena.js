@@ -291,6 +291,7 @@ const Scena={
     const P=this.ppl.p, C=this.ppl.c, sp=this.spot; if(!C) return; const by=()=>{ const x=P ? P.g.position.x : 0, z=P ? P.g.position.z : 0; return [x,z]; };
     const beside=(pose,dx=.1,dz=.62)=>{ if(/lezi|krce/.test(P.pn) && P.g.position.y<.3) return this.kneelAt(pose); const [x,z]=by(); this.move(C,x+dx+.2,z+dz,Math.PI,pose); };
     if(what==='zem' && P){ P.pose('lezi'); P.closed=true; this.move(P,-.15,.1,-1.57,'lezi',0); this.move(C,-.05,.85,Math.PI,'telefon_klak'); this.shot='pacient'; }
+    else if(what==='klak' && P && P.pn==='porod'){ const r=P.g.rotation.y; this.act('repro'); this.move(C,P.g.position.x+Math.sin(r)*1.42+Math.cos(r)*.3,P.g.position.z+Math.cos(r)*1.42-Math.sin(r)*.3,r+Math.PI+.15,'drzi'); }   // pri pôrode stojí v nohách postele
     else if(what==='klak' && P) beside('telefon_klak');
     else if(what==='repro' && C.phone && !this.ph){ C.phone.visible=false; const m=new THREE.Mesh(new THREE.BoxGeometry(.085,.015,.17), new THREE.MeshStandardMaterial({color:0x14181D, roughness:.3})); m.position.set(.75,.012,.75); this.world.add(m); this.ph=m; const sc=new THREE.Mesh(new THREE.PlaneGeometry(.075,.155), new THREE.MeshBasicMaterial({color:0x7FD6A0})); sc.rotation.x=-Math.PI/2; sc.position.y=.009; m.add(sc); if(C.pn==='telefon_klak') C.pose('klak'); }
     else if(what==='ruky' && P){ this.act('repro'); this.kneelAt('kpr'); this.shot='kpr'; }
@@ -307,10 +308,10 @@ const Scena={
     else if(what==='sadni' && P && /stoji|dusi|lezi/.test(P.pn)){ P.closed=false; this.move(P,P.g.position.x,P.g.position.z,.35,'sedi_zem',0); }
     else if(what==='udery' && P){ if(P.pn!=='predklon') P.pose('predklon'); this.stand(); this.beat(['udiera','drzi'],10); setTimeout(()=>{ if(this.ppl.p===P && P.pn==='predklon') P.pose('dusi'); },3900); }
     else if(what==='stlacbrucho' && P){ if(P.pn==='predklon') P.pose('dusi'); this.stand(); this.beat(['drzi2','drzi'],10); }
-    else if(what==='padne' && P){ P.breath='none'; P.tint('modry'); this.act('zem'); this.shot='vsetko'; }
+    else if(what==='padne' && P){ this.know({what:1}); P.breath='none'; P.tint('modry'); this.act('zem'); this.shot='vsetko'; }
     else if(what==='ozil' && P){ this.act('kpr_stop'); P.tint('ok'); P.breath='fast'; P.closed=false; P.emo='plac'; if(/lezi/.test(P.pn)) this.act('sadni'); else P.pose('stoji'); C.emo='ulava'; if(C.pn==='kpr') C.pose('klak'); }
     else if(what==='lahni' && P){ if(this.st.ved==='nereaguje') P.closed=true; if(P.pn==='lezi') return; this.move(P,P.g.position.x,P.g.position.z,-1.57,'lezi',0); setTimeout(()=>{ if(this.ppl.p===P) this.kneelAt(/klak/.test(C.pn) ? C.pn : 'klak'); },700); }
-    else if(what==='narodilo' && P && !this.ppl.b){ const b=new Osoba({sex:'z',age:0,seed:5,top:0xF3E3D6,pants:0xF3E3D6}); this.world.updateMatrixWorld(true); const v=P.world('hips',new THREE.Vector3()), r=P.g.rotation.y; this.world.add(b.g); b.pose('dojca',true); b.place(v.x+Math.sin(r)*.62,v.z+Math.cos(r)*.62,r+Math.PI,this.spot.y); b.tint('sivy'); b.breath='none'; b.closed=true; this.ppl.b=b; }
+    else if(what==='narodilo' && P && !this.ppl.b){ const b=new Osoba({sex:'z',age:0,seed:5,top:0xF3E3D6,pants:0xF3E3D6}); this.world.updateMatrixWorld(true); const v=P.world('hips',new THREE.Vector3()), r=P.g.rotation.y; this.world.add(b.g); b.pose('dojca',true); b.place(v.x+Math.sin(r)*.62,v.z+Math.cos(r)*.62,r+Math.PI,this.spot.y); b.tint('sivy'); b.breath='none'; b.closed=true; this.ppl.b=b; const w=new THREE.Mesh(new THREE.SphereGeometry(.5,20,12), new THREE.MeshStandardMaterial({color:0xF7F3EA, roughness:.95})); w.scale.set(.62,.46,1.02); w.position.set(0,.2,.12); w.castShadow=true; b.g.add(w); }   // novorodenec v uteráku
     else if(what==='place' && this.ppl.b){ const b=this.ppl.b; b.tint('cerveny'); b.breath='fast'; b.closed=false; b.emo='plac'; b.talk=4; }
     else if(what==='babo' && P && this.ppl.b){ this.world.updateMatrixWorld(true); const b=this.ppl.b, v=P.world('chest',new THREE.Vector3()), r=P.g.rotation.y; b.mv={x:v.x+Math.sin(r)*.12,z:v.z+Math.cos(r)*.12,y:v.y+.1,r:r+Math.PI,slide:1,pose:'dojca'}; b.place(b.g.position.x,b.g.position.z,b.g.rotation.y,b.g.position.y); P.emo='ulava'; }
     else if(what==='posadka') this.crew(o.kind||'RLP');
@@ -351,7 +352,7 @@ const Scena={
     this.world.updateMatrixWorld(true); const v=this.v, narrow=this.cam.aspect<1.15, asp=Math.max(.55,Math.min(1.9,this.cam.aspect)); let L=[0,.75,0], D=6.6, yaw=.52, pit=.3, sh=this.shot;
     if(!st.what && !st.where) sh='volajuci';
     if(sh==='volajuci'){ C.world('head',v); L=[v.x-(this.w>420 && !narrow ? .0 : 0),v.y-.14,v.z]; D=st.what ? 2.7 : 2.45; yaw=C.g.rotation.y*.4+.25; pit=.06; }
-    else if(sh==='pacient' && P && P.g.visible){ P.world('chest',v); L=[v.x+.1,Math.max(.35,v.y),v.z+.1]; D=3.3*Math.max(.62,Math.min(1,P.k+.05)); yaw=.4; pit=.42; if(P.pn==='porod'){ D=3.6; yaw=-.75; pit=.34; } else if(/sedi|hrud|brucho|hlava|dusi|stoji|zuri|v_aute/.test(P.pn)){ pit=.1; yaw=-.12; } }
+    else if(sh==='pacient' && P && P.g.visible){ P.world('chest',v); L=[v.x+.1,Math.max(.35,v.y),v.z+.1]; D=3.3*Math.max(.62,Math.min(1,P.k+.05)); yaw=.4; pit=.42; if(P.pn==='porod'){ D=3.5; yaw=-.22; pit=.36; } else if(/sedi|hrud|brucho|hlava|dusi|stoji|zuri|v_aute/.test(P.pn)){ pit=.1; yaw=-.12; } }
     else if(sh==='kpr' && P){ P.world('chest',v); L=[v.x,.5,v.z+.15]; D=3.5; yaw=.78; pit=.24; }
     else { L=[P && P.g.visible ? (P.g.position.x+C.g.position.x)/2 : .1, .82, 0]; D=6.4; }
     D*=Math.max(1,1.28/asp); yaw+=this.drag+Math.sin(t*.13)*.07; const k=1-Math.exp(-dt*2.3), tx=L[0]+Math.sin(yaw)*Math.cos(pit)*D, ty=L[1]+Math.sin(pit)*D, tz=L[2]+Math.cos(yaw)*Math.cos(pit)*D;
