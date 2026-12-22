@@ -63,6 +63,9 @@ const POSES={
   krce:{hy:.13,hx:-1.57,aL:[-.4,0,.4],aR:[-.4,0,-.4],fL:-1.6,fR:-1.6,lL:[0,0,.12],lR:[0,0,-.12],shake:1},
   dojca:{hy:.1,hx:-1.57,aL:[-.4,0,1],aR:[-.4,0,-1],fL:-.7,fR:-.7,lL:[-.7,0,.5],lR:[-.7,0,-.5],sL:1,sR:1,up:'stol'},
 };
+/* čo robí voľná ruka, kým človek telefonuje: ukazuje, chytá sa za hlavu, rozhadzuje */
+const GESTA={ kludna:{aL:[-.05,0,.14],fL:-.3}, hlava:{aL:[-1.8,-1.0,1.0],fL:-1.5,hd:.12}, ukaz:{aL:[-1.25,0,.35],fL:-.25}, rozhod:{aL:[-.75,0,.7],fL:-1.15}, usta:{aL:[-1.4,-0.8,0.2],fL:-2.0,hd:.1}, bok:{aL:[.25,0,.75],fL:-1.35} };
+const GEST_E={panika:['hlava','ukaz','rozhod','rozhod','ukaz'],zdesenie:['hlava','usta','ukaz'],plac:['usta','hlava','kludna'],strach:['rozhod','ukaz','usta','kludna'],zmatok:['hlava','kludna','rozhod'],hnev:['rozhod','ukaz','bok'],nervy:['bok','rozhod','kludna'],ulava:['kludna','hlava','kludna']};
 const SKINS=[0xE9B994,0xDFA982,0xF0C6A4,0xC98E66], HAIRS=[0x3A2A20,0x5B4030,0x1F1B1A,0x8A6239,0xA8472C];
 class Osoba{
   constructor(o){
@@ -114,18 +117,24 @@ class Osoba{
   pose(name, now){ const p=POSES[name]||POSES.stoji; this.pn=name; this.tp=p; if(now){ for(const [k,v] of this.keys(p)) this.cur[k]=v; this.apply(0); } return this; }
   keys(p){ const z=[0,0,0], out=[['hy',p.hy??.92],['hx',p.hx||0],['hyr',p.hyr||0],['sp',p.sp||0],['hd',p.hd||0],['hr',p.hr||0]];
     for(const j of ['aL','aR','lL','lR']){ const v=p[j]||z; for(let i=0;i<3;i++) out.push([j+i,v[i]]); } for(const j of ['fL','fR','sL','sR']) out.push([j,p[j]||0]); return out; }
-  step(dt,t){ const k=1-Math.exp(-dt*5.5); for(const [n,v] of this.keys(this.tp)) this.cur[n]=(this.cur[n]??v)+(v-(this.cur[n]??v))*k; this.apply(t); }
+  step(dt,t){ const k=1-Math.exp(-dt*5.5), tel=/^telefon/.test(this.pn);
+    if(tel && !this.closed){ if(t>(this.gN||0)){ const L=GEST_E[this.emo]||['kludna','bok']; let g=L[Math.floor(Math.random()*L.length)]; if(g===this.gId) g=L[(L.indexOf(g)+1)%L.length]; if(this.pn==='telefon_klak' && g!=='hlava') g=''; this.gId=g; this.gN=t+(this.emo==='panika' ? 1.3 : 2)+Math.random()*2.2; } } else this.gId='';
+    this.ly=(this.ly||0)+((this.lyT||0)-(this.ly||0))*(1-Math.exp(-dt*3.5)); this.lx=(this.lx||0)+((this.lxT||0)-(this.lx||0))*(1-Math.exp(-dt*3.5));
+    for(const [n,v] of this.keys(this.gId ? {...this.tp,...GESTA[this.gId]} : this.tp)) this.cur[n]=(this.cur[n]??v)+(v-(this.cur[n]??v))*k; this.apply(t); }
   apply(t){
     const c=this.cur, p=this.tp; let hy=c.hy, sp=c.sp, hx=c.hx; const T=t+this.ph;
     const nerv={panika:1,zdesenie:1.1,plac:.8,strach:.6,nervy:.35,hnev:.6}[this.emo]||.12, live=!this.dead;
     this.hips.rotation.set(hx,c.hyr,0);
     let hd=c.hd, hr=c.hr, hyaw=0;
     if(live && !this.closed && !p.shake){ sp+=Math.sin(T*1.7)*.012; hd+=Math.sin(T*2.9)*.03*nerv; hyaw=Math.sin(T*.8)*.12+Math.sin(T*3.3)*.05*nerv; }
-    if(this.talk>0) hd+=Math.sin(T*9)*.035;
+    if(this.talk>0) hd+=Math.sin(T*9)*.035+Math.sin(T*3.7)*.04; hyaw+=this.ly||0; hd+=this.lx||0;
     for(const n of ['L','R']){
       this.arm[n].rotation.set(c['a'+n+0],c['a'+n+1],c['a'+n+2]); this.fore[n].rotation.x=c['f'+n];
       this.leg[n].rotation.set(c['l'+n+0],c['l'+n+1],c['l'+n+2]); this.shin[n].rotation.x=c['s'+n];
     }
+    /* stojaci človek prenáša váhu z nohy na nohu, pri reči mu chodí ruka */
+    if(live && !p.run && !p.shake && c.hy>.84 && Math.abs(hx)<.2){ const q=Math.sin(T*(.55+nerv*.5))*(.03+nerv*.035); this.hips.position.x=q*.9; this.hips.rotation.z=-q*.8; this.spine.rotation.z=q*1.1; for(const n of ['L','R']){ this.leg[n].rotation.z-=q*.35; } this.shin.L.rotation.x+=Math.max(0,q)*3; this.leg.L.rotation.x-=Math.max(0,q)*1.6; this.shin.R.rotation.x+=Math.max(0,-q)*3; this.leg.R.rotation.x-=Math.max(0,-q)*1.6; } else { this.hips.position.x=0; this.spine.rotation.z=0; }
+    if(this.gId && this.talk>0){ this.fore.L.rotation.x+=Math.sin(T*7.3)*.16; this.arm.L.rotation.x+=Math.sin(T*5.1)*.08; }
     if(p.run){ const w=T*9.5; for(const [n,s] of [['L',1],['R',-1]]){ this.leg[n].rotation.x=Math.sin(w)*s*.95; this.shin[n].rotation.x=.5+Math.max(0,-Math.cos(w)*s)*1; this.arm[n].rotation.x=-Math.sin(w)*s*.9; this.fore[n].rotation.x=-1.5; } hy+=Math.abs(Math.sin(w))*.05; }
     if(this.pn==='mava') this.arm.R.rotation.z=-.3+Math.sin(T*7)*.4;
     if(this.pn==='zuri'){ this.arm.R.rotation.x+=Math.sin(T*6)*.5; sp+=Math.sin(T*3)*.1; }
@@ -243,11 +252,12 @@ const Scena={
     if(this.r || !window.THREE) return this.ok; this.cv=canvas;
     try{ this.r=new THREE.WebGLRenderer({canvas, antialias:true, alpha:false}); }catch(e){ return false; }
     const r=this.r; r.setPixelRatio(Math.min(window.innerWidth<700 ? 1.5 : 1.75, window.devicePixelRatio||1)); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
-    const s=this.s=new THREE.Scene(); this.cam=new THREE.PerspectiveCamera(32,1,.1,60); s.background=new THREE.Color(0xDDE6EE); s.fog=new THREE.Fog(0xDDE6EE,11,24);
+    const s=this.s=new THREE.Scene(); this.cam=new THREE.PerspectiveCamera(32,1,.1,60); s.background=new THREE.Color(0x202B38); s.fog=new THREE.Fog(0x202B38,11,24); this.bgA=new THREE.Color(0x202B38); this.bgB=new THREE.Color(0xD5E0EA); this.lum=0;
     this.hemi=new THREE.HemisphereLight(0xF4F8FF,0xB9A88F,.62); s.add(this.hemi);
     const d=this.sun=new THREE.DirectionalLight(0xFFF1DC,.78); d.position.set(4.5,7,5); d.castShadow=true; d.shadow.mapSize.set(1024,1024); Object.assign(d.shadow.camera,{left:-4.5,right:4.5,top:4.5,bottom:-3.5,near:1,far:20}); d.shadow.bias=-.0006; d.shadow.normalBias=.02; s.add(d);
+    const kl=this.key1=new THREE.SpotLight(0xE4EEFF,1,9,.42,.8); kl.position.set(2.2,3.4,3.4); s.add(kl); s.add(kl.target);   // kým nevieme adresu, svieti len na volajúceho
     this.blue=new THREE.PointLight(0x2C5BFF,0,9); this.blue.position.set(2.5,2.2,1.5); s.add(this.blue);
-    const fl=new THREE.Mesh(new THREE.CircleGeometry(14,48), new THREE.MeshLambertMaterial({color:0xE3EAF0})); fl.rotation.x=-Math.PI/2; fl.position.y=-.125; fl.receiveShadow=true; s.add(fl);
+    const fl=new THREE.Mesh(new THREE.CircleGeometry(14,48), new THREE.MeshLambertMaterial({color:0xC3CED8})); fl.rotation.x=-Math.PI/2; fl.position.y=-.125; fl.receiveShadow=true; s.add(fl);
     this.world=new THREE.Group(); s.add(this.world); this.envMat=new THREE.MeshLambertMaterial({vertexColors:true});
     this.look=new THREE.Vector3(0,.8,0); this.eye=new THREE.Vector3(5,3,7); this.shot='vsetko'; this.drag=0; this.v=new THREE.Vector3();
     let dn=null; canvas.addEventListener('pointerdown',e=>{ dn=[e.clientX,this.drag]; }); window.addEventListener('pointermove',e=>{ if(dn) this.drag=Math.max(-.9,Math.min(.9,dn[1]-(e.clientX-dn[0])/260)); }); window.addEventListener('pointerup',()=>{ dn=null; });
@@ -256,9 +266,9 @@ const Scena={
   clear(){ for(const c of [...this.world.children]){ this.world.remove(c); c.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); } this.ppl={}; this.env=null; this.blood=null; this.aed=null; this.props=[]; },
   /* spec: {env, variant, pose, sex, age, self, cSex, cAge, h3, seed, fat, belly} */
   mount(key, spec){
-    if(!this.ok || this.key===key) return; this.key=key; this.clear(); this.spec=spec; this.rise=0; this.cprT=null; this.crewT=0; this.st={}; this.drag=0; this.taps=[]; this.hold=0; this.behind=null; this.ph=null; this.blanket=null; this.padOn=0; this.zap=0; this.rate=0; this.lastTap=0; this.wasCpr=false; this.car=null; clearInterval(this.bt);
+    if(!this.ok || this.key===key) return; this.key=key; this.clear(); this.spec=spec; this.lum=0; this.cprT=null; this.crewT=0; this.st={}; this.drag=0; this.taps=[]; this.hold=0; this.behind=null; this.ph=null; this.blanket=null; this.padOn=0; this.zap=0; this.rate=0; this.lastTap=0; this.wasCpr=false; this.car=null; clearInterval(this.bt);
     const E=envBuild(spec.env, spec.variant, spec.pose); this.spot=E.spot; this.indoor=E.indoor;
-    this.env=new THREE.Mesh(E.geo,this.envMat); this.env.castShadow=true; this.env.receiveShadow=true; this.env.scale.y=.001; this.env.visible=false; this.world.add(this.env);
+    this.env=new THREE.Mesh(E.geo,this.envMat); this.env.castShadow=true; this.env.receiveShadow=true; this.world.add(this.env);
     const seed=spec.seed||7, pal=[0x3E78B4,0xC0674A,0x5E8F55,0x8E7FA8,0xD9A441,0x4A6C7C,0xB0506A];
     const mk=o=>{ const p=new Osoba(o); this.world.add(p.g); return p; };
     const patient={sex:spec.sex, age:spec.age, seed, top:pal[seed%7], pants:[0x33475B,0x59513F,0x4B5563][seed%3], fat:spec.fat, belly:spec.belly, shortSleeve:seed%2===0};
@@ -271,8 +281,8 @@ const Scena={
   /* čo už operátor vie: where, what, ved, dych, obeh, krv, uraz (texty odpovedí), emo, talk, h3 */
   know(k){
     const st=this.st, S=this.spec, P=this.ppl.p, C=this.ppl.c; if(!S || !C) return;
-    if(k.where && !st.where){ st.where=1; this.env.visible=true; }
-    if(k.what && !st.what){ st.what=1; if(S.self){ const sit=POSES[S.pose]||{}; C.pose(S.pose && !/stoji|postel|porod/.test(S.pose) && sit.up ? S.pose : 'telefon'); if(sit.up && S.pose!=='postel'){ C.place(this.spot.x,this.spot.z,this.spot.r,this.spot.y); C.tpHold=1; } st.seat=1; this.env.visible=true; if(sit.up && S.pose!=='postel') st.seat=1; } else if(P){ P.g.visible=true; P.g.scale.setScalar(P.k*.01); P.grow=1; this.env.visible=true; st.seat=1; } }
+    if(k.where && !st.where) st.where=1;
+    if(k.what && !st.what){ st.what=1; if(S.self){ const sit=POSES[S.pose]||{}; C.pose(S.pose && !/stoji|postel|porod/.test(S.pose) && sit.up ? S.pose : 'telefon'); if(sit.up && S.pose!=='postel'){ C.place(this.spot.x,this.spot.z,this.spot.r,this.spot.y); C.tpHold=1; } st.seat=1; } else if(P){ P.g.visible=true; st.seat=1; } }
     if(!P) return;
     const T=t=>(t||'').toLowerCase();
     if(k.ved && st.ved!==k.ved){ st.ved=k.ved; const t=T(k.ved); if(!S.self) P.closed=/nereag|neodpov|nedá sa|asi spí|neotvor/.test(t); if(/kričí|nadáva|zúri/.test(t)) P.emo='hnev'; if(/zmäten|spav|zaspáva/.test(t)) P.emo='zmatok'; }
@@ -333,14 +343,16 @@ const Scena={
   tap(){ const n=performance.now(); this.taps.push(n); if(this.taps.length>12) this.taps.shift(); this.lastTap=n; const a=this.taps.slice(-7); if(a.length>=4){ const iv=(a[a.length-1]-a[0])/(a.length-1); if(iv<1600) this.rate=60000/iv; } },
   frame(now){
     if(!this.ok || !this.spec || !this.resize()) return; const dt=Math.min(.05,(now-(this.t0||now))/1000), t=now/1000; this.t0=now; const st=this.st, P=this.ppl.p, C=this.ppl.c;
-    if(this.env.visible){ this.rise=Math.min(1,this.rise+dt*(st.where||st.seat ? 1.1 : .0)); const target=st.where||st.seat ? 1-Math.pow(1-this.rise,3) : .001; this.env.scale.y=Math.max(.001,target); }
+    { this.lum=Math.min(1,this.lum+(st.where||st.seat ? dt*.9 : 0)); const l=this.lum*this.lum*(3-2*this.lum); this.sun.intensity=.05+.73*l; this.hemi.intensity=.24+.38*l; this.key1.intensity=3.4*(1-l); this.s.background.lerpColors(this.bgA,this.bgB,l); this.s.fog.color.copy(this.s.background); C.world('head',this.v); this.key1.target.position.set(this.v.x,this.v.y-.35,this.v.z); this.key1.position.set(this.v.x+1.6,3.3,this.v.z+2.8); }
+    /* volajúci sa obzerá na pacienta; keď hovorí do telefónu, pozrie sa späť */
+    if(P && P!==C && P.g.visible && /^telefon|stoji/.test(C.pn) && !C.mv){ const a=wrapA(Math.atan2(P.g.position.x-C.g.position.x,P.g.position.z-C.g.position.z)-C.g.rotation.y), on=C.talk>0 ? Math.sin(t*.9)>.35 : Math.sin(t*.6)>-.5; C.lyT=on ? Math.max(-1.05,Math.min(1.05,a)) : 0; C.lxT=on ? .2 : 0; } else C.lyT=C.lxT=0;
+    if(!this.spec.self && !this.crewT) C.breath=/panika|zdesenie|plac/.test(C.emo) ? 'fast' : 'normal';
     if(this.blood){ const b=this.blood, k=b.userData.s=(b.userData.s||.05)+(b.userData.to-(b.userData.s||.05))*Math.min(1,dt*.35); b.scale.set(k*1.15,k,1); }
     /* stláčanie: kým hráč ťuká, ide jeho tempo, potom drží posledné zmerané */
     if(this.cprT){ const rate=this.rate||(this.cprRate||104), ph=((now-(this.lastTap||this.cprT))/(60000/rate))%1, q=ph<.32 ? Math.sin(ph/.32*Math.PI) : 0; const who=this.crewT ? this.ppl.z1 : C; if(who && who.pn==='kpr'){ who.press=q; if(P) P.sink=q; } }
     else if(this.crewT && this.wasCpr && this.ppl.z1 && this.ppl.z1.pn==='kpr'){ const q=Math.max(0,Math.sin(t*11.5)); this.ppl.z1.press=q; if(P) P.sink=q; }
     if(this.zap && now>this.zap){ this.zap=0; if(P) P.jolt=.5; }
     for(const p of new Set(Object.values(this.ppl))){
-      if(p.grow){ p.g.scale.multiplyScalar(1); const s=p.g.scale.x+(p.k-p.g.scale.x)*Math.min(1,dt*6); p.g.scale.setScalar(s); if(p.k-s<.004){ p.g.scale.setScalar(p.k); p.grow=0; } }
       if(p.mv){ const m=p.mv, g=p.g.position, dx=m.x-g.x, dz=m.z-g.z, d=Math.hypot(dx,dz); if(m.slide){ const k=Math.min(1,dt*3.2); g.x+=dx*k; g.z+=dz*k; g.y+=(m.y-g.y)*k; p.g.rotation.y+=wrapA(m.r-p.g.rotation.y)*k; if(d<.02 && Math.abs(m.y-g.y)<.02 && Math.abs(wrapA(m.r-p.g.rotation.y))<.03){ p.mv=null; m.done && m.done(); } }
         else { const s=Math.min(d,m.v*dt); if(d>.001){ g.x+=dx/d*s; g.z+=dz/d*s; } g.y+=(m.y-g.y)*Math.min(1,dt*6); p.g.rotation.y+=wrapA(Math.atan2(dx,dz)-p.g.rotation.y)*Math.min(1,dt*10); if(d<.06){ p.mv=null; p.g.rotation.y=p.g.rotation.y; if(m.done) m.done(); else p.pose(m.pose); p.mv={x:m.x,z:m.z,y:m.y,r:m.r,slide:1,pose:p.pn}; } } }
       if(p.jolt>0){ p.jolt-=dt; p.sink=-Math.max(0,p.jolt)*1.6; if(p.jolt<=0) p.sink=0; }
@@ -354,7 +366,7 @@ const Scena={
     if(sh==='volajuci'){ C.world('head',v); L=[v.x-(this.w>420 && !narrow ? .0 : 0),v.y-.14,v.z]; D=st.what ? 2.7 : 2.45; yaw=C.g.rotation.y*.4+.25; pit=.06; }
     else if(sh==='pacient' && P && P.g.visible){ P.world('chest',v); L=[v.x+.1,Math.max(.35,v.y),v.z+.1]; D=3.3*Math.max(.62,Math.min(1,P.k+.05)); yaw=.4; pit=.42; if(P.pn==='porod'){ D=3.5; yaw=-.22; pit=.36; } else if(/sedi|hrud|brucho|hlava|dusi|stoji|zuri|v_aute/.test(P.pn)){ pit=.1; yaw=-.12; } }
     else if(sh==='kpr' && P){ P.world('chest',v); L=[v.x,.5,v.z+.15]; D=3.5; yaw=.78; pit=.24; }
-    else { L=[P && P.g.visible ? (P.g.position.x+C.g.position.x)/2 : .1, .82, 0]; D=6.4; }
+    else { L=[P && P.g.visible ? (P.g.position.x+C.g.position.x)/2 : .1, .82, 0]; D=narrow ? 7.4 : 6.4; }
     D*=Math.max(1,1.28/asp); yaw+=this.drag+Math.sin(t*.13)*.07; const k=1-Math.exp(-dt*2.3), tx=L[0]+Math.sin(yaw)*Math.cos(pit)*D, ty=L[1]+Math.sin(pit)*D, tz=L[2]+Math.cos(yaw)*Math.cos(pit)*D;
     if(!this.camSet || this.camKey!==this.key){ this.camSet=1; this.camKey=this.key; this.eye.set(tx,ty,tz); this.look.set(...L); }
     this.eye.x+=(tx-this.eye.x)*k; this.eye.y+=(ty-this.eye.y)*k; this.eye.z+=(tz-this.eye.z)*k; this.look.x+=(L[0]-this.look.x)*k; this.look.y+=(L[1]-this.look.y)*k; this.look.z+=(L[2]-this.look.z)*k;

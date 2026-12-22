@@ -257,7 +257,7 @@
   /* ---------- 3D mapa ---------- */
   .mapbox{grid-area:map; position:relative; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#E9EEF3; min-height:0; box-shadow:var(--shadow);}
   #map{display:block; width:100%; height:100%; touch-action:none; outline:none;}
-  .labels{position:absolute; inset:0; pointer-events:none; overflow:hidden;}
+  .labels{position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0; isolation:isolate;}   /* nápisy mapy majú vlastné z-indexy, nesmú prejsť cez scénu hovoru */
   .l3{position:absolute; left:0; top:0; white-space:nowrap; will-change:transform;}
   .l3.town{font:600 12px/1 var(--f-body); color:#2B3A4B; transform-origin:50% 100%;
     text-shadow:0 0 2px #fff, 0 0 2px #fff, 0 0 4px #fff, 0 0 6px rgba(255,255,255,.9);}
@@ -574,7 +574,7 @@
     padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);}
   .zlive .sc-view{grid-area:view;} .zlive .sc-say{grid-area:say; border-left:1px solid var(--line);} .zlive .sc-log{grid-area:log; display:flex; flex-direction:column; gap:7px; max-height:none; padding:14px 12px; border-left:1px solid var(--line); background:var(--card);}
   .zlive .sc-log > :first-child{margin-top:auto;} .zlive .sc-log .m.c{align-self:flex-start;} .zlive .sc-log .m.op{align-self:flex-end; font-size:15px;} .zlive .sc-log .m.sys{align-self:center; text-align:center;}
-  .zlive .sc-top{display:flex; align-items:center; gap:12px; position:absolute; left:12px; right:12px; top:12px; z-index:2;} .zlive #scTitle{font-size:17px;} .zlive #scClock{font:600 20px var(--f-mono); margin-right:auto;}
+  .zlive .sc-top{display:flex; align-items:center; gap:12px; position:absolute; left:12px; right:12px; top:12px; z-index:2;} .zlive #scTitle, .zlive #scClock{background:rgba(255,255,255,.94); border-radius:8px; padding:5px 10px; font-size:16px; line-height:1.25;} .zlive #scClock{font:600 17px/1.25 var(--f-mono); margin-right:auto;}
   .zlive .sc-chips{top:58px;} .zlive .sc-chip{font-size:14px; padding:5px 12px;} .zlive .sc-cap{font-size:19px; bottom:18px;}
   .zlive #sayForm{flex-wrap:wrap;} .zlive #say{flex:1 1 100%; order:-1;} .zlive #scHelp{display:inline-flex; margin-left:auto;} .zlive #scHelp[aria-pressed="true"]{border-color:var(--sodium); color:var(--sodium);}
   .zlive .overlay{z-index:4; background:rgba(20,32,46,.55);}

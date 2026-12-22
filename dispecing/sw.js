@@ -1,5 +1,5 @@
 /* Dispečing — service worker: offline cache */
-const CACHE = 'dispecing-v4';
+const CACHE = 'dispecing-v5';
 const ASSETS = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './apple-touch-icon.png', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css',
   // hra Linka 155: stránka, 3D mapa a zoznam nahratých hlasov (samotné mp3 sa uložia pri prvom prehraní)

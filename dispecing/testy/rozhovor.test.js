@@ -39,4 +39,8 @@ const Q=[['Kde presne ste?','where'],['aka je adresa','where'],['co sa stalo','w
     Hlas.toggle(); await cakaj(60); o.on=Hlas.state(); const e=[{transcript:'gde stejk'},{transcript:'kde presne ste'}]; e.isFinal=true; window.__sr.onresult({resultIndex:0,results:[e]}); await cakaj(60); o.veta=ZH.S.log.filter(x=>x.who==='op').pop().text;
     Hlas.hold(true); o.caka=Hlas.state(); Hlas.hold(false); await cakaj(300); o.znova=Hlas.state(); window.__sr.onend(); await cakaj(250); o.poKonci=Hlas.state(); window.__sr.onerror({error:'not-allowed'}); o.zakaz=Hlas.want===false && $('#sayNote').textContent.includes('mikrofón'); ZH.quit(); return o; });
   over('mikrofón', m.on==='on' && m.veta==='kde presne ste' && m.caka==='wait' && m.znova==='on' && m.poKonci==='on' && m.zakaz, m);
+  /* nápisy mapy nesmú presvitať cez scénu hovoru (majú z-index až 1000, preto musia byť uzavreté vo svojej vrstve) */
+  over('nápisy mapy sú pod scénou', await p.evaluate(()=>{ const s=getComputedStyle($('#labels')); return s.isolation==='isolate' && +s.zIndex < +getComputedStyle($('#scene')).zIndex; }));
+  /* Brave prepis reči nemá, hra to musí povedať hneď a rovno */
+  over('hlásenie pre Brave', await p.evaluate(()=>{ Object.defineProperty(navigator,'brave',{value:{},configurable:true}); Hlas.toggle(); const t=$('#sayNote').textContent; delete navigator.brave; return Hlas.want===false && t.includes('Brave') && t.includes('Chrome'); }));
   over('bez chýb na stránke', !chyby.length, chyby); await b.close(); koniec(); })();

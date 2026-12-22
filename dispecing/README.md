@@ -39,7 +39,8 @@ medzerníkom alebo červeným tlačidlom.
 
 **Vlastné vety v každom hovore:** pod scénou je riadok na písanie a tlačidlo **Hovoriť**. Hra spozná otázky aj pokyny,
 aj bez diakritiky a s preklepmi, a čomu nerozumie, to povie. Tlačidlá s otázkami fungujú ako predtým.
-Mikrofón ide v Chrome a Edge, keď je hra otvorená z webu alebo z lokálneho servera. Vo verzii na claude.ai nefunguje.
+Mikrofón ide v prehliadači Chrome, keď je hra otvorená z webu alebo z lokálneho servera. V Brave nefunguje, lebo má
+prepis reči vypnutý, a vo verzii na claude.ai tiež nie.
 Prepis reči robí prehliadač, ktorý zvuk posiela svojmu výrobcovi, preto do mikrofónu nehovor skutočné údaje pacientov.
 
 **Krátka služba:** tri hovory na mape. Čakanie na posádku sa pretáča samo, v bežnej službe tlačidlom **Pretočiť na ďalšiu udalosť**.
