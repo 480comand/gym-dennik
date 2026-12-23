@@ -402,7 +402,7 @@
   .goallist{margin:0; padding:0; list-style:none; display:grid; gap:4px;}
   .goallist li{display:flex; gap:8px; align-items:baseline;} .goallist li::before{content:"✗"; color:var(--bad); font-weight:700;} .goallist li.ok::before{content:"✓"; color:var(--good);}
   /* strom schopností */
-  .tree{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px;}
+  .tree{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;}
   .branch{display:grid; gap:8px; align-content:start; min-width:0;}
   .branch h3{margin:0; display:flex; align-items:center; gap:7px; font:700 16px/1 var(--f-display); color:var(--bc);}
   .sk{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 10px; display:grid; gap:5px; position:relative;}
@@ -435,7 +435,6 @@
   .uf .btn{min-height:28px; padding:3px 9px; font-size:12px; border-radius:999px;}
   .uf .btn.on{background:var(--sodium); border-color:var(--sodium); color:var(--on-sodium);}
 
-  @media (max-width:1180px){ .tree{grid-template-columns:repeat(3,minmax(0,1fr));} }
   /* ---------- telefón: mapa na celú plochu, dole vysúvací panel so záložkami ---------- */
   @media (max-width:860px){
     .app{gap:0; padding:0; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto auto;
@@ -975,52 +974,39 @@ const IZS_WHEN={HAS:'vyslobodenie z auta, otvorenie bytu, ťažký pacient, ohe�
   MSP:'preverenie, keď volajúci neostane na mieste'};
 const IZS_MISS={HAS:'Potrebujeme hasičov, bez nich sa k pacientovi nedostaneme!', PZ:'Potrebujeme políciu, situácia je nebezpečná!', MSP:'Potrebujeme mestskú políciu na preverenie a súčinnosť.'};
 const STATUS={1:'Voľná',2:'Na základni',3:'Výjazd',4:'Na mieste',5:'Transport',6:'V nemocnici'};
-/* posádky: id, druh, základňa, schopnosť (ak ju treba odomknúť), názov.
+/* posádky: id, druh, základňa, názov. Všetky slúžia od začiatku.
    Záchranná služba: sídla a typy ambulancií podľa vyhlášky MZ SR č. 116/2025 Z. z. (Košický kraj). */
 const UNITS_DEF=[
-  ['L1','RLP','ke_sm','','RLP Košice-Staré Mesto 1'],['RV1','RV','ke_z','','RV Košice-Západ 2'],
-  ['Z1','RZP','ke_j','','RZP Košice-Juh 2'],['Z2','RZP','ke_z','','RZP Košice-Západ 3'],
-  ['L2','RLP','mi','','RLP Michalovce 2'],['Z3','RZP','snv','','RZP Spišská Nová Ves 2'],
-  ['L3','RLP','rv','','RLP Rožňava 2'],['L4','RLP','tv','','RLP Trebišov 1'],
-  ['Z4','RZP','ke_ta','z_ke','RZP Košice-Sídlisko Ťahanovce 1'],['Z5','RZP','ke_sa','z_ke','RZP Košice-Šaca 1'],['Z6','RZP','ke_kr','z_ke','RZP Košice-Krásna 1'],
-  ['L5','RLP','mo','z_ko','RLP Moldava nad Bodvou 1'],['Z7','RZP','ca','z_ko','RZP Čaňa 1'],['Z8','RZP','me','z_ko','RZP Medzev 1'],
-  ['Z9','RZP','bi','z_ko','RZP Bidovce 1'],['Z10','RZP','chr','z_ko','RZP Chrastné 1'],
-  ['Z11','RZP','mi','z_mi','RZP Michalovce 3'],['Z12','RZP','st','z_mi','RZP Strážske 1'],['Z13','RZP','pa','z_mi','RZP Palín 1'],
-  ['Z14','RZP','vk','z_mi','RZP Veľké Kapušany 1'],['Z15','RZP','vk','z_mi','RZP Veľké Kapušany 2'],['Z16','RZP','vr','z_mi','RZP Veľké Raškovce 1'],
-  ['L6','RLP','so','z_so','RLP Sobrance 1'],
-  ['Z17','RZP','tv','z_tv','RZP Trebišov 2'],['Z18','RZP','se','z_tv','RZP Sečovce 1'],['Z19','RZP','ve','z_tv','RZP Veľaty 1'],['Z20','RZP','bo','z_tv','RZP Borša 1'],
-  ['L7','RLP','kc','z_kc','RLP Kráľovský Chlmec 1'],['Z21','RZP','kc','z_kc','RZP Kráľovský Chlmec 2'],
-  ['L8','RLP','snv','z_spis','RLP Spišská Nová Ves 1'],['L9','RLP','kr','z_spis','RLP Krompachy 1'],['Z22','RZP','sm','z_spis','RZP Smižany 1'],['Z23','RZP','sv','z_spis','RZP Spišské Vlachy 1'],
-  ['Z24','RZP','gl','z_gl','RZP Gelnica 1'],['Z25','RZP','mg','z_gl','RZP Margecany 1'],['Z26','RZP','na','z_gl','RZP Nálepkovo 1'],
-  ['Z27','RZP','rv','z_gem','RZP Rožňava 3'],['Z28','RZP','db','z_gem','RZP Dobšiná 1'],['Z29','RZP','sti','z_gem','RZP Štítnik 1'],
-  ['Z30','RZP','pl','z_gem','RZP Plešivec 1'],['Z31','RZP','li','z_gem','RZP Lipovník 1'],
-  ['V1','LZS','ke','z_lzs','Vrtuľník Košice'],
-  ['HS1','HZS','w_ci','s_raj'],['HS2','HZS','rv','s_kras'],
+  ['L1','RLP','ke_sm','RLP Košice-Staré Mesto 1'],['RV1','RV','ke_z','RV Košice-Západ 2'],
+  ['Z1','RZP','ke_j','RZP Košice-Juh 2'],['Z2','RZP','ke_z','RZP Košice-Západ 3'],
+  ['L2','RLP','mi','RLP Michalovce 2'],['Z3','RZP','snv','RZP Spišská Nová Ves 2'],
+  ['L3','RLP','rv','RLP Rožňava 2'],['L4','RLP','tv','RLP Trebišov 1'],
+  ['Z4','RZP','ke_ta','RZP Košice-Sídlisko Ťahanovce 1'],['Z5','RZP','ke_sa','RZP Košice-Šaca 1'],['Z6','RZP','ke_kr','RZP Košice-Krásna 1'],
+  ['L5','RLP','mo','RLP Moldava nad Bodvou 1'],['Z7','RZP','ca','RZP Čaňa 1'],['Z8','RZP','me','RZP Medzev 1'],
+  ['Z9','RZP','bi','RZP Bidovce 1'],['Z10','RZP','chr','RZP Chrastné 1'],
+  ['Z11','RZP','mi','RZP Michalovce 3'],['Z12','RZP','st','RZP Strážske 1'],['Z13','RZP','pa','RZP Palín 1'],
+  ['Z14','RZP','vk','RZP Veľké Kapušany 1'],['Z15','RZP','vk','RZP Veľké Kapušany 2'],['Z16','RZP','vr','RZP Veľké Raškovce 1'],
+  ['L6','RLP','so','RLP Sobrance 1'],
+  ['Z17','RZP','tv','RZP Trebišov 2'],['Z18','RZP','se','RZP Sečovce 1'],['Z19','RZP','ve','RZP Veľaty 1'],['Z20','RZP','bo','RZP Borša 1'],
+  ['L7','RLP','kc','RLP Kráľovský Chlmec 1'],['Z21','RZP','kc','RZP Kráľovský Chlmec 2'],
+  ['L8','RLP','snv','RLP Spišská Nová Ves 1'],['L9','RLP','kr','RLP Krompachy 1'],['Z22','RZP','sm','RZP Smižany 1'],['Z23','RZP','sv','RZP Spišské Vlachy 1'],
+  ['Z24','RZP','gl','RZP Gelnica 1'],['Z25','RZP','mg','RZP Margecany 1'],['Z26','RZP','na','RZP Nálepkovo 1'],
+  ['Z27','RZP','rv','RZP Rožňava 3'],['Z28','RZP','db','RZP Dobšiná 1'],['Z29','RZP','sti','RZP Štítnik 1'],
+  ['Z30','RZP','pl','RZP Plešivec 1'],['Z31','RZP','li','RZP Lipovník 1'],
+  ['V1','LZS','ke','Vrtuľník Košice'],
+  ['HS1','HZS','w_ci'],['HS2','HZS','rv'],
   /* zložky IZS – jazdia samy na žiadosť operátora */
-  ['H1','HAS','ke','','HaZZ Košice'],['H2','HAS','snv','','HaZZ Spišská Nová Ves'],['H3','HAS','mi','','HaZZ Michalovce'],['H4','HAS','rv','','HaZZ Rožňava'],['H5','HAS','tv','','HaZZ Trebišov'],
-  ['PZ1','PZ','ke','','PZ Košice'],['PZ2','PZ','mi','','PZ Michalovce'],['PZ3','PZ','snv','','PZ Spišská Nová Ves'],['PZ4','PZ','rv','','PZ Rožňava'],['PZ5','PZ','tv','','PZ Trebišov'],
-  ['MP1','MSP','ke','','MsP Košice'],['MP2','MSP','mi','','MsP Michalovce'],['MP3','MSP','snv','','MsP Spišská Nová Ves'],
+  ['H1','HAS','ke','HaZZ Košice'],['H2','HAS','snv','HaZZ Spišská Nová Ves'],['H3','HAS','mi','HaZZ Michalovce'],['H4','HAS','rv','HaZZ Rožňava'],['H5','HAS','tv','HaZZ Trebišov'],
+  ['PZ1','PZ','ke','PZ Košice'],['PZ2','PZ','mi','PZ Michalovce'],['PZ3','PZ','snv','PZ Spišská Nová Ves'],['PZ4','PZ','rv','PZ Rožňava'],['PZ5','PZ','tv','PZ Trebišov'],
+  ['MP1','MSP','ke','MsP Košice'],['MP2','MSP','mi','MsP Michalovce'],['MP3','MSP','snv','MsP Spišská Nová Ves'],
 ];
 const BRANCHES=[
-  {id:'zzs', name:'Záchranná služba', icon:'RZP', color:'#ff6b81'},
   {id:'hzs', name:'Horská služba', icon:'HZS', color:'#e86a4a'},
   {id:'disp',name:'Operačné stredisko', icon:'phone', color:'var(--sodium)'},
 ];
 const SKILLS=[
-  {id:'z_ke',  b:'zzs', cost:1, req:[], name:'RZP Košice', desc:'Ďalšie tri záchranky v Košiciach: Ťahanovce, Šaca a Krásna.'},
-  {id:'z_ko',  b:'zzs', cost:2, req:['z_ke'], name:'Okres Košice-okolie', desc:'RLP Moldava nad Bodvou a RZP Čaňa, Medzev, Bidovce, Chrastné.'},
-  {id:'z_mi',  b:'zzs', cost:2, req:[], name:'Okres Michalovce', desc:'RZP Michalovce, Strážske, Palín, Veľké Raškovce a dve vo Veľkých Kapušanoch.'},
-  {id:'z_so',  b:'zzs', cost:1, req:['z_mi'], name:'RLP Sobrance', desc:'Lekár pri ukrajinskej hranici a pre Vihorlat.'},
-  {id:'z_tv',  b:'zzs', cost:1, req:[], name:'Okres Trebišov', desc:'RZP Trebišov, Sečovce, Veľaty a Borša.'},
-  {id:'z_kc',  b:'zzs', cost:1, req:['z_tv'], name:'Medzibodrožie', desc:'RLP a RZP Kráľovský Chlmec s pokrytím až po Čiernu nad Tisou.'},
-  {id:'z_spis',b:'zzs', cost:2, req:[], name:'Spiš', desc:'RLP Spišská Nová Ves a Krompachy, RZP Smižany a Spišské Vlachy.'},
-  {id:'z_gl',  b:'zzs', cost:1, req:[], name:'Okres Gelnica', desc:'RZP Gelnica, Margecany a Nálepkovo pre doliny Hnilca a Hornádu.'},
-  {id:'z_gem', b:'zzs', cost:2, req:[], name:'Gemer', desc:'RZP Rožňava, Dobšiná, Štítnik, Plešivec a Lipovník.'},
-  {id:'z_lzs', b:'zzs', cost:3, req:[], name:'Vrtuľník Košice', desc:'Neprístupný terén, ťažký úraz, šetrný a rýchly prevoz do špecializovaného centra. Má lekára.'},
-  {id:'s_raj', b:'hzs', cost:2, req:[], name:'HZS Slovenský raj', desc:'Odomkne záchranu v horách. Stanica na Čingove.'},
-  {id:'s_rope',b:'hzs', cost:1, req:['s_raj'], name:'Lanová technika', desc:'Horské zásahy o 30 % rýchlejšie.'},
-  {id:'s_quad',b:'hzs', cost:1, req:['s_raj'], name:'Štvorkolky', desc:'HZS ide po chodníkoch o 50 % rýchlejšie.'},
-  {id:'s_kras',b:'hzs', cost:2, req:['s_raj'], name:'HZS skupina Rožňava', desc:'Druhá horská posádka pre Volovské vrchy a kras.'},
+  {id:'s_rope',b:'hzs', cost:1, req:[], name:'Lanová technika', desc:'Horské zásahy o 30 % rýchlejšie.'},
+  {id:'s_quad',b:'hzs', cost:1, req:[], name:'Štvorkolky', desc:'HZS ide po chodníkoch o 50 % rýchlejšie.'},
   {id:'d_calm',b:'disp',cost:1, req:[], name:'Upokojenie volajúceho', desc:'Volajúci vydržia na linke o 50 % dlhšie.'},
   {id:'d_hint',b:'disp',cost:1, req:['d_calm'], name:'Rýchla triáž', desc:'Pri hovore sa v základnom formulári zvýrazní správna kategória.'},
   {id:'d_green',b:'disp',cost:2, req:[], name:'Zelená vlna', desc:'Všetky posádky jazdia o 15 % rýchlejšie.'},
@@ -2739,7 +2725,7 @@ function earnedMedals(){
 
 /* ---------- postup hráča (uložený v prehliadači) ---------- */
 const PKEY='linka155-kraj';
-const OLD_COST={z_rlp:2, z_mo:1, h_mi:1};   // zrušené schopnosti zo starších verzií – body sa vrátia
+const OLD_COST={z_rlp:2, z_mo:1, h_mi:1, z_ke:1, z_ko:2, z_mi:2, z_so:1, z_tv:1, z_kc:1, z_spis:2, z_gl:1, z_gem:2, z_lzs:3, s_raj:2, s_kras:2};   // zrušené schopnosti zo starších verzií (aj odomykanie posádok): body sa vrátia
 /* poškodené alebo neúplné uloženie nesmie zhodiť hru: chýbajúce a zlé časti sa doplnia, platné ostanú */
 function normProg(p){
   const obj = x => x && typeof x==='object' && !Array.isArray(x), num = (x, d) => Number.isFinite(x) ? x : d;
@@ -2763,14 +2749,13 @@ const xpNeed = lvl => Math.round(100 + 70*Math.pow(lvl-1, 1.3));
 
 /* ---------- stav služby ---------- */
 let G=null;
-function makeUnit([id,kind,home,,title]){
+function makeUnit([id,kind,home,title]){
   const n=NODES[home], K=KINDS[kind];
   const same=UNITS_DEF.filter(d=>d[1]===kind && d[2]===home);
   const num=same.length>1 ? ' '+(same.findIndex(d=>d[0]===id)+1) : '';
   return {id, cs:id, kind, home, name:title || K.short+' '+n.name.replace(' – hraničný priechod','')+num, x:n.x, z:n.z, node:home, path:[], dest:null, off:false,
     moving:false, status:2, since:0, inc:null, waitUntil:0, hosp:null, ang:Math.random()*6.28};
 }
-function activeDefs(){ return UNITS_DEF.filter(d=>!d[3] || has(d[3])); }
 /* mode: 'play' | 'pause' | 'over' | 'demo' (ukážka v pozadí úvodnej obrazovky) */
 /* hovor podľa scenára (kurz, kazuistika, skúška): bez cudzieho jazyka, neznámej polohy a opakovania */
 function spawnScripted(tpl){
@@ -2808,7 +2793,7 @@ function examScore(d){
 }
 function newGame(tempo, mode, ch){
   const mq = ch ? (ch.majors||[]).map(m=>({...m})) : null;
-  return {mode, tempo, ch:ch||null, majorQueue:mq, t:0, speed:1, score:0, rep:100, xp0:PROG.xp, lvl0:PROG.level, seq:0, cseq:0, calls:[], incs:[], units:activeDefs().map(makeUnit),
+  return {mode, tempo, ch:ch||null, majorQueue:mq, t:0, speed:1, score:0, rep:100, xp0:PROG.xp, lvl0:PROG.level, seq:0, cseq:0, calls:[], incs:[], units:UNITS_DEF.map(makeUnit),
     weather:(ch && ch.weather) || 'clear', nextWeather:ch && ch.weather ? 1e9 : wr(30,50), rush:0, nextRush:wr(50,90), major:null,
     nextMajor: mq ? (mq.length ? mq[0].at : 1e9) : PROG.level>=3 && mode==='play' ? wr(50,80) : 1e9, radio:[], combo:0, comboMax:0,
     nextCall:mode==='demo' ? 1 : 3, lastRing:-9, sel:{inc:null, unit:null}, bot:0,
@@ -4264,9 +4249,9 @@ function stepWorld(){
 }
 function nextMajorAt(){ return G.majorQueue ? (G.majorQueue.length ? Math.max(G.t+10, G.majorQueue[0].at) : 1e9) : G.t+rand(80,120); }
 function startMajor(id){
-  const pool=Object.keys(MAJORS).filter(k=>!MAJORS[k].skill || has(MAJORS[k].skill));
+  const pool=Object.keys(MAJORS);
   if(!id) id=wpick(pool);
-  if(!id || !MAJORS[id] || (MAJORS[id].skill && !has(MAJORS[id].skill))){ G.nextMajor=nextMajorAt(); return; }
+  if(!id || !MAJORS[id]){ G.nextMajor=nextMajorAt(); return; }
   const M=MAJORS[id];
   G.major={id, name:M.name, phase:0, phases:M.phases.length, incs:[], ok:0, fail:0, aid:false, t0:G.t};
   if(M.weather) setWeather(M.weather);
@@ -6016,7 +6001,7 @@ function showSkills(){
   const ov=$('#overlay'); ov.hidden=false; ov.classList.remove('menu'); ov.dataset.resume=wasPlay ? '1' : '';
   const draw=()=>{
     ov.innerHTML=`<div class="sheet wide">
-      <div class="row"><div class="grow"><h2 class="grade">Schopnosti</h2><p class="keys" style="margin-top:6px">Úroveň ${PROG.level} · voľné body: <b style="color:var(--sodium)">${PROG.points}</b>. Nové posádky sa objavia hneď na svojej základni.</p></div>
+      <div class="row"><div class="grow"><h2 class="grade">Schopnosti</h2><p class="keys" style="margin-top:6px">Úroveň ${PROG.level} · voľné body: <b style="color:var(--sodium)">${PROG.points}</b>. Posádky slúžia všetky od začiatku, body sú na vylepšenia.</p></div>
         <button class="btn go" data-act="closeSkills">${G.mode==='pause' && ov.dataset.resume ? 'Pokračovať v službe' : 'Hotovo'}</button></div>
       <div class="tree">${BRANCHES.map(b=>`<div class="branch" style="--bc:${b.color}"><h3>${ICON[b.icon]}${b.name}</h3>
         ${SKILLS.filter(s=>s.b===b.id).map(s=>{
@@ -6035,7 +6020,6 @@ function buySkill(id){
   const s=SKILLS.find(x=>x.id===id);
   if(!s || has(id) || !s.req.every(has) || PROG.points<s.cost) return;
   PROG.points-=s.cost; PROG.skills.push(id); saveProg();
-  for(const d of UNITS_DEF) if(d[3]===id && !G.units.some(u=>u.id===d[0])){ G.units.push(makeUnit(d)); }
   SND.level(); dirty(); if(showSkills.draw) showSkills.draw();
 }
 function showLog(){

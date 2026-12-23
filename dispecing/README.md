@@ -98,6 +98,7 @@ pokyny aj TANR. Dve situácie sú **skryté H3**: z úvodu to nie je poznať a v
 - Ku K a N treba vyslať posádku **do 90 sekúnd** od prijatia hovoru (+20 bodov, inak trest a pri K horší stav).
 - **Odklad:** keď nie je voľná vhodná posádka, udalosť M sa dá odložiť (+5) – vyšle sa prvá uvoľnená posádka.
   K a N sa neodkladajú (−20): presmeruj posádku z menej naliehavej udalosti alebo požiadaj o výpomoc.
+- **Posádky:** všetky slúžia od začiatku. Body za úrovne sú len na vylepšenia (Schopnosti), napríklad asistenta vysielania.
 - **Vrtuľník:** neprístupný terén, ťažký úraz, šetrný a rýchly prevoz do centra (napríklad poranenie chrbtice
   na neurochirurgiu do Košíc) alebo veľká vzdialenosť. Bez indikácie je to chyba.
 - **Nemocnice:** PCI – VÚSCH a Nemocnica Košice-Šaca; iktové centrá – UNLP, Šaca, Michalovce, Trebišov,
@@ -147,7 +148,7 @@ hovoru (`scena.js`), rozpoznávanie viet (`rozpoznavac.js`), mikrofón (`hlas.js
 a vlastné vety v bežných hovoroch (`rozhovor.js`).
 
 **Testy** (treba Node a Playwright): v priečinku repozitára spusti `python3 -m http.server 8765` a potom
-`node dispecing/testy/pribehy.test.js` a `node dispecing/testy/rozhovor.test.js`.
+`node dispecing/testy/pribehy.test.js`, `node dispecing/testy/rozhovor.test.js` a `node dispecing/testy/sluzba.test.js`.
 
 **Vzhľad a mapa:** svetlý vzhľad „pracovná stanica“ (biele karty, jedna modrá, farby len pre naliehavosť K/N/M/O,
 písmo IBM Plex). Mapa je svetlá 3D zo skutočného reliéfu (výškové dáta Terrain Tiles – SRTM, EU-DEM). Košický kraj
