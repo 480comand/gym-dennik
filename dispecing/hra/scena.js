@@ -263,7 +263,7 @@ const Scena={
     let dn=null; canvas.addEventListener('pointerdown',e=>{ dn=[e.clientX,this.drag]; }); window.addEventListener('pointermove',e=>{ if(dn) this.drag=Math.max(-.9,Math.min(.9,dn[1]-(e.clientX-dn[0])/260)); }); window.addEventListener('pointerup',()=>{ dn=null; });
     this.ok=true; return true;
   },
-  clear(){ for(const c of [...this.world.children]){ this.world.remove(c); c.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); } this.ppl={}; this.env=null; this.blood=null; this.aed=null; this.props=[]; },
+  clear(){ this.calm=0; this.ob=0; for(const c of [...this.world.children]){ this.world.remove(c); c.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); } this.ppl={}; this.env=null; this.blood=null; this.aed=null; this.props=[]; },
   /* spec: {env, variant, pose, sex, age, self, cSex, cAge, h3, seed, fat, belly} */
   mount(key, spec){
     if(!this.ok || this.key===key) return; this.key=key; this.clear(); this.spec=spec; this.lum=0; this.cprT=null; this.crewT=0; this.st={}; this.drag=0; this.taps=[]; this.hold=0; this.behind=null; this.ph=null; this.blanket=null; this.padOn=0; this.zap=0; this.rate=0; this.lastTap=0; this.wasCpr=false; this.car=null; clearInterval(this.bt);
@@ -319,7 +319,7 @@ const Scena={
     else if(what==='udery' && P){ if(P.pn!=='predklon') P.pose('predklon'); this.stand(); this.beat(['udiera','drzi'],10); setTimeout(()=>{ if(this.ppl.p===P && P.pn==='predklon') P.pose('dusi'); },3900); }
     else if(what==='stlacbrucho' && P){ if(P.pn==='predklon') P.pose('dusi'); this.stand(); this.beat(['drzi2','drzi'],10); }
     else if(what==='padne' && P){ this.know({what:1}); P.breath='none'; P.tint('modry'); this.act('zem'); this.shot='vsetko'; }
-    else if(what==='ozil' && P){ this.act('kpr_stop'); P.tint('ok'); P.breath='fast'; P.closed=false; P.emo='plac'; if(/lezi/.test(P.pn)) this.act('sadni'); else P.pose('stoji'); C.emo='ulava'; if(C.pn==='kpr') C.pose('klak'); }
+    else if(what==='ozil' && P){ this.calm=1; this.act('kpr_stop'); P.tint('ok'); P.breath='fast'; P.closed=false; P.emo='plac'; if(/lezi/.test(P.pn)) this.act('sadni'); else P.pose('stoji'); C.emo='ulava'; if(C.pn==='kpr') C.pose('klak'); }
     else if(what==='lahni' && P){ if(this.st.ved==='nereaguje') P.closed=true; if(P.pn==='lezi') return; this.move(P,P.g.position.x,P.g.position.z,-1.57,'lezi',0); setTimeout(()=>{ if(this.ppl.p===P) this.kneelAt(/klak/.test(C.pn) ? C.pn : 'klak'); },700); }
     else if(what==='narodilo' && P && !this.ppl.b){ const b=new Osoba({sex:'z',age:0,seed:5,top:0xF3E3D6,pants:0xF3E3D6}); this.world.updateMatrixWorld(true); const v=P.world('hips',new THREE.Vector3()), r=P.g.rotation.y; this.world.add(b.g); b.pose('dojca',true); b.place(v.x+Math.sin(r)*.62,v.z+Math.cos(r)*.62,r+Math.PI,this.spot.y); b.tint('sivy'); b.breath='none'; b.closed=true; this.ppl.b=b; const w=new THREE.Mesh(new THREE.SphereGeometry(.5,20,12), new THREE.MeshStandardMaterial({color:0xF7F3EA, roughness:.95})); w.scale.set(.62,.46,1.02); w.position.set(0,.2,.12); w.castShadow=true; b.g.add(w); }   // novorodenec v uteráku
     else if(what==='place' && this.ppl.b){ const b=this.ppl.b; b.tint('cerveny'); b.breath='fast'; b.closed=false; b.emo='plac'; b.talk=4; }
@@ -364,13 +364,22 @@ const Scena={
     this.world.updateMatrixWorld(true); const v=this.v, narrow=this.cam.aspect<1.15, asp=Math.max(.55,Math.min(1.9,this.cam.aspect)); let L=[0,.75,0], D=6.6, yaw=.52, pit=.3, sh=this.shot;
     if(!st.what && !st.where) sh='volajuci';
     if(sh==='volajuci'){ C.world('head',v); L=[v.x-(this.w>420 && !narrow ? .0 : 0),v.y-.14,v.z]; D=st.what ? 2.7 : 2.45; yaw=C.g.rotation.y*.4+.25; pit=.06; }
-    else if(sh==='pacient' && P && P.g.visible){ P.world('chest',v); L=[v.x+.1,Math.max(.35,v.y),v.z+.1]; D=3.3*Math.max(.62,Math.min(1,P.k+.05)); yaw=.4; pit=.42; if(P.pn==='porod'){ D=3.5; yaw=-.22; pit=.36; } else if(/sedi|hrud|brucho|hlava|dusi|stoji|zuri|v_aute/.test(P.pn)){ pit=.1; yaw=-.12; } }
+    else if(sh==='pacient' && P && P.g.visible){ P.world('chest',v); L=[v.x+.1,Math.max(.35,v.y),v.z+.1]; D=3.3*Math.max(.62,Math.min(1,P.k+.05)); yaw=.4; pit=.42; if(P.pn==='porod'){ D=3.5; yaw=-.22; pit=.36; } else if(/sedi|hrud|brucho|hlava|dusi|stoji|zuri|v_aute/.test(P.pn)){ pit=.1; yaw=-.12; } if(this.crewT){ D=5; L[1]=.6; pit=.3; } else if(this.calm){ D=4.5; pit=.16; } }
     else if(sh==='kpr' && P){ P.world('chest',v); L=[v.x,.5,v.z+.15]; D=3.5; yaw=.78; pit=.24; }
     else { L=[P && P.g.visible ? (P.g.position.x+C.g.position.x)/2 : .1, .82, 0]; D=narrow ? 7.4 : 6.4; }
-    D*=Math.max(1,1.28/asp); yaw+=this.drag+Math.sin(t*.13)*.07; const k=1-Math.exp(-dt*2.3), tx=L[0]+Math.sin(yaw)*Math.cos(pit)*D, ty=L[1]+Math.sin(pit)*D, tz=L[2]+Math.cos(yaw)*Math.cos(pit)*D;
+    D*=Math.max(1,1.28/asp);
+    /* keď niekto stojí pred pacientom, kamera obíde scénu z druhej strany */
+    if(P && P!==C && P.g.visible && (sh==='vsetko' || sh==='pacient') && P.pn!=='porod'){ if(now>(this.obT||0)){ this.obT=now+500; this.ob=[0,.4,-.4,.75,-.75,1.05,-1.05].map(o=>[this.cover(yaw+o,pit,D,L)+Math.abs(o)*.12+Math.abs(o-(this.ob||0))*.05,o]).sort((a,b)=>a[0]-b[0])[0][1]; } yaw+=this.ob||0; } else this.ob=0;
+    yaw+=this.drag+Math.sin(t*.13)*.07; const k=1-Math.exp(-dt*2.3), tx=L[0]+Math.sin(yaw)*Math.cos(pit)*D, ty=L[1]+Math.sin(pit)*D, tz=L[2]+Math.cos(yaw)*Math.cos(pit)*D;
     if(!this.camSet || this.camKey!==this.key){ this.camSet=1; this.camKey=this.key; this.eye.set(tx,ty,tz); this.look.set(...L); }
     this.eye.x+=(tx-this.eye.x)*k; this.eye.y+=(ty-this.eye.y)*k; this.eye.z+=(tz-this.eye.z)*k; this.look.x+=(L[0]-this.look.x)*k; this.look.y+=(L[1]-this.look.y)*k; this.look.z+=(L[2]-this.look.z)*k;
     this.cam.position.copy(this.eye); this.cam.lookAt(this.look); this.r.render(this.s,this.cam);
+  },
+  /* koľko postáv z daného uhla zakrýva pacientovi hlavu alebo hrudník */
+  cover(yaw,pit,D,L){
+    const P=this.ppl.p, ex=L[0]+Math.sin(yaw)*Math.cos(pit)*D, ey=L[1]+Math.sin(pit)*D, ez=L[2]+Math.cos(yaw)*Math.cos(pit)*D, a=this.cvA||(this.cvA=new THREE.Vector3()), b=this.cvB||(this.cvB=new THREE.Vector3()); let n=0;
+    for(const part of ['head','chest']){ P.world(part,a); const dx=ex-a.x, dz=ez-a.z, dd=dx*dx+dz*dz; for(const q of new Set(Object.values(this.ppl))){ if(q===P || !q.g.visible) continue; q.world('chest',b); const u=((b.x-a.x)*dx+(b.z-a.z)*dz)/dd; if(u<=.02 || u>=1) continue; const off=Math.hypot(a.x+dx*u-b.x,a.z+dz*u-b.z); if(off<.36 && a.y+(ey-a.y)*u<b.y+.5) n+=1-off*.8; } }
+    return n;
   },
   /* bod postavy na obrazovke (pre štítky) */
   pin(who, part){ const p=this.ppl[who]; if(!p || !p.g.visible) return null; const v=p.world(part,new THREE.Vector3()).project(this.cam); return v.z>1 ? null : [(v.x+1)/2*this.w,(1-v.y)/2*this.h]; },

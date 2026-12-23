@@ -39,6 +39,12 @@ const Q=[['Kde presne ste?','where'],['aka je adresa','where'],['co sa stalo','w
     Hlas.toggle(); await cakaj(60); o.on=Hlas.state(); const e=[{transcript:'gde stejk'},{transcript:'kde presne ste'}]; e.isFinal=true; window.__sr.onresult({resultIndex:0,results:[e]}); await cakaj(60); o.veta=ZH.S.log.filter(x=>x.who==='op').pop().text;
     Hlas.hold(true); o.caka=Hlas.state(); Hlas.hold(false); await cakaj(300); o.znova=Hlas.state(); window.__sr.onend(); await cakaj(250); o.poKonci=Hlas.state(); window.__sr.onerror({error:'not-allowed'}); o.zakaz=Hlas.want===false && $('#sayNote').textContent.includes('mikrofón'); ZH.quit(); return o; });
   over('mikrofón', m.on==='on' && m.veta==='kde presne ste' && m.caka==='wait' && m.znova==='on' && m.poKonci==='on' && m.zakaz, m);
+  /* nahrávky živého hovoru sa nájdu aj bez zápisu v zozname (tu len h01 a h03) */
+  { const wav=Buffer.alloc(44+1600); wav.write('RIFF',0); wav.writeUInt32LE(36+1600,4); wav.write('WAVEfmt ',8); wav.writeUInt32LE(16,16); wav.writeUInt16LE(1,20); wav.writeUInt16LE(1,22); wav.writeUInt32LE(8000,24); wav.writeUInt32LE(16000,28); wav.writeUInt16LE(2,32); wav.writeUInt16LE(16,34); wav.write('data',36); wav.writeUInt32LE(1600,40);
+    let dotazy=0; await p.route(/volajuci\/[hdkp]\d\d\./, r=>{ dotazy++; return /h0[13]\.wav/.test(r.request().url()) ? r.fulfill({status:200,contentType:'audio/wav',body:r.request().method()==='HEAD' ? '' : wav}) : r.fulfill({status:404,body:''}); });
+    await p.evaluate(()=>{ CLIP_PROBED.clear(); audio(); clipIndex(); return clipProbe(Object.keys(PRIB.find(s=>s.id==='milan').L)); }); await p.waitForTimeout(400);
+    const n=await p.evaluate(()=>[clipFile('h01',''),clipFile('h02',''),clipFile('h03',''),typeof CLIPS.get('h01.wav')]); over('nahrávky bez zoznamu', n[0]==='h01.wav' && !n[1] && n[2]==='h03.wav' && n[3]==='object', n);
+    dotazy=0; await p.evaluate(()=>clipProbe(Object.keys(PRIB.find(s=>s.id==='kubko').L))); over('bez nahrávok sa hra pýta len na prvé vety', dotazy===12, dotazy); }
   /* nápisy mapy nesmú presvitať cez scénu hovoru (majú z-index až 1000, preto musia byť uzavreté vo svojej vrstve) */
   over('nápisy mapy sú pod scénou', await p.evaluate(()=>{ const s=getComputedStyle($('#labels')); return s.isolation==='isolate' && +s.zIndex < +getComputedStyle($('#scene')).zIndex; }));
   /* Brave prepis reči nemá, hra to musí povedať hneď a rovno */

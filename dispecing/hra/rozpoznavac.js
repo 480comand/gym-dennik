@@ -129,7 +129,7 @@ const FALSE_POS=/^(posadk)/;
 function toks(text){
   const out=[];
   for(const cl of clauses(text)){
-    const ws=cl.split(' ').filter(Boolean), neg=ws.some(w=>isNe(w) || w==='nic' || w==='nikdy');
+    const ws=cl.split(' ').filter(Boolean), neg=ws.some(w=>isNe(w) || w==='nic' || w==='nikdy') || (/\b(nechaj|ponechaj)/.test(cl) && /\b(prilb|helm)/.test(cl));   // „prilbu mu nechajte“ = nesnímajte
     for(let w of ws){
       if(isNe(w)) w=w.slice(2); if(STOP.has(w) || w.length<2 || /^nech/.test(w) || w==='nic' || w==='nikdy') continue;
       if(/^(daj|dav|podaj|pod[aá]vaj)/.test(w)){ out.push({s:'daj', neg}); continue; }

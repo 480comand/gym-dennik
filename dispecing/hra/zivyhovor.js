@@ -97,7 +97,7 @@ const ZH={
   start(id){
     const st=PRIB.find(x=>x.id===id); if(!st) return; audio(); clipIndex(); if(G.mode!=='demo') restartDemo();
     const S=this.S={st, t:0, asked:{}, log:[], un:[], wrong:[], lead:0, q:[], ev:{}, taps:[], rate:0, comp:null, disp:null, eta:null, lastOp:0, nud:0, nk:0, ck:0, wait:0, si:0, over:false}; if(st.init) st.init(S);
-    if(CLIP_SET) for(const k in st.L) clipBuf(k,''); $('#overlay').hidden=true; const el=$('#scene'); el.hidden=false; el.classList.add('zlive'); $('#scEnd').hidden=true; $('#app').dataset.sc='live'; document.body.classList.add('zh');
+    clipProbe(Object.keys(st.L)); $('#overlay').hidden=true; const el=$('#scene'); el.hidden=false; el.classList.add('zlive'); $('#scEnd').hidden=true; $('#app').dataset.sc='live'; document.body.classList.add('zh');
     Rozhovor.setNote(''); $('#scLog').innerHTML=''; $('#say').value=''; S.help=!(PROG.live && Object.keys(PROG.live).length);   // prvý raz sú návrhy viet zapnuté
     if(Scena.init($('#scv'))){ Scena.key=null; Scena.wasCpr=false; Scena.camSet=0; Scena.mount('ZH'+id+Math.random(), {...st.spec}); Scena.shot='volajuci'; }
     this.sys('Hovor prijatý'); this.push('op','Záchranná zdravotná služba, dobrý deň.'); S.wait=900; this.line(st.open); this.ui(true); $('#scGo').blur(); if(!isPhone()) setTimeout(()=>$('#say').focus(),80);

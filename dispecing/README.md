@@ -140,6 +140,7 @@ mimoriadne udalosti s hromadným postihnutím osôb (UHPO) – pri nich hasičov
 - Hlas prehliadača a umelé zvuky z miesta sú vypnuté (prepínače `USE_TTS` a `USE_AMBIENCE` v kóde hry).
 - Scenár všetkých 1291 slovenských viet s emóciou a návod sú v `audio/volajuci/` (`scenar.csv`, `scenar.html`, `README.md`).
 - Živý hovor má vlastný zoznam 173 viet `scenar-zivy-hovor.csv` s krátkymi názvami súborov (`h01.mp3`, `d01.mp3`…).
+  Tieto nahrávky stačí uložiť do `audio/volajuci/`, hra ich nájde sama. Ostatné treba zapísať skriptom `urob-zoznam.py`.
 
 **Súbory hry:** `hra.html` obsahuje mapu, službu, kurz a skúšku. V priečinku `hra/` sú 3D modely (`modely.js`), scéna
 hovoru (`scena.js`), rozpoznávanie viet (`rozpoznavac.js`), mikrofón (`hlas.js`), živý hovor (`zivyhovor.js`)

@@ -2918,6 +2918,17 @@ function clipIndex(){
     if(G) for(const c of G.calls) prefetchCall(c);   // hovory, ktoré už zvonia
   }).catch(()=>{ CLIP_SET=new Map(); });
 }
+/* nahrávky živého hovoru si hra nájde aj bez zoznamu: skúsi prvé tri chýbajúce vety, a ak niektorá v priečinku je, pozrie aj ostatné */
+const CLIP_PROBED=new Set();
+async function clipProbe(ids){
+  if(!CLIP_DIR || location.protocol==='file:' || CLIP_PROBED.has(ids[0])) return; CLIP_PROBED.add(ids[0]);
+  for(let i=0;i<50 && !CLIP_SET;i++) await new Promise(r=>setTimeout(r,100)); if(!CLIP_SET) return;
+  const miss=ids.filter(k=>!CLIP_SET.has(k)), add=(k,x)=>CLIP_SET.set(k,new Map([['',k+'.'+x]]));
+  const je=(k,x)=>fetch(CLIP_DIR+k+'.'+x,{method:'HEAD'}).then(r=>r.ok && !/html/.test(r.headers.get('content-type')||'')).catch(()=>false);
+  let ext=''; for(const k of miss.slice(0,3)){ for(const x of ['mp3','wav','ogg','m4a']) if(await je(k,x)){ ext=x; break; } if(ext) break; }
+  if(ext) await Promise.all(miss.map(async k=>{ if(await je(k,ext)) add(k,ext); }));
+  for(const k of ids) clipBuf(k,'');
+}
 /* nahrávka vety v hlase volajúceho; ak v ňom nie je, poslúži iný hlas */
 function clipFile(key, voice){ const vs=CLIP_SET && (CLIP_SET.get(key) || CLIP_SET.get(clipId(key)));   // živý hovor má krátke čísla viet (h01, d01…)
   if(!vs) return null; return vs.get(voice||'') || vs.get('') || vs.values().next().value; }
